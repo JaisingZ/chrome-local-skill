@@ -1,65 +1,35 @@
 # chrome-local-skill
 
-## Overview
-
-`chrome-local` is a user-managed wrapper skill for the official `chrome@openai-bundled` Codex Chrome plugin.
-
-Its purpose is to keep a stable Chrome bootstrap workaround in a location that is not replaced when Codex or the bundled Chrome plugin is upgraded. The skill still uses the real bundled Chrome backend and does not replace the official plugin.
-
-## Why this skill exists
-
-In some environments, `setupAtlasRuntime()` can hang before the Chrome backend is actually used. The hang happens during ambient network bootstrap, before normal Chrome extension-backed browser work begins.
-
-This skill avoids that failure mode by setting `x-codex-browser-use-disable-ambient-network` before loading the bundled Chrome plugin runtime. It is a user-managed workaround for a known bootstrap issue, not a modification of the official runtime.
-
-## Scope
-
-This skill is responsible for:
-
-- setting the bootstrap flag before Chrome runtime initialization
-- loading the official bundled Chrome plugin runtime
-- providing a stable entry point for tasks that need the real Chrome browser, existing tabs, or logged-in sessions
-
-This skill is not responsible for:
-
-- modifying `browser-client.mjs`
-- repairing native host or Chrome extension installation problems
-- replacing the official `chrome@openai-bundled` plugin
-- acting as a complete upstream fix for every Chrome bootstrap failure
+`chrome-local` connects Codex to the user's existing Chrome session through the official Desktop Chrome plugin. It follows the installed plugin's current instructions rather than maintaining a separate bootstrap implementation.
 
 ## Installation
 
-Install the skill under your Codex home directory:
+Copy the `chrome-local` directory into `$CODEX_HOME/skills` (normally `~/.codex/skills`). The installed entrypoint should be `$CODEX_HOME/skills/chrome-local/SKILL.md`.
 
-```text
-$CODEX_HOME/skills/chrome-local/SKILL.md
-```
+The current skill targets the Windows installation at `C:/Users/Jaising/.codex`. Review that path for a different local installation.
 
-Then add an entry to your Codex config file:
-
-```toml
-[[skills.config]]
-path = "$CODEX_HOME/skills/chrome-local/SKILL.md"
-enabled = true
-```
-
-If your local Codex config does not support environment variable expansion in paths, replace `$CODEX_HOME` with the absolute path to your local Codex home directory.
+Install and enable the official Chrome integration through **Settings → Computer use**. A compatible Browser runtime must also be available; the Chrome extension alone does not prove that the Desktop runtime can load.
 
 ## Usage
 
-Invoke the local skill explicitly by referencing the local skill path in Codex.
+Ask Codex to use `chrome-local` to inspect an existing Chrome tab. For article inspection, open the target page in Chrome first and provide its exact URL.
 
-Use it for tasks that need:
+The skill reads the installed `chrome/latest/skills/control-chrome/SKILL.md`, loads the supported runtime, reads its complete interface documentation, and checks connectivity by enumerating real user tabs. It claims only the selected tab.
 
-- the real Chrome browser
-- existing Chrome tabs
-- logged-in browser sessions
-- Chrome extension-backed browser control
+For read-only tasks, it preserves the tab, login state, and page position. It does not navigate, reload, scroll, close tabs, or create replacement tabs.
 
-The exact invocation syntax may vary by Codex client version. The key requirement is to use the local `chrome-local` skill instead of relying on the bundled `@chrome` skill as the default entry point.
+## Diagnostics
 
-## Limitations
+The skill distinguishes runtime loading failures, extension communication failures, missing target tabs, tabs owned by another session, page access restrictions, and incomplete content.
 
-- This skill still depends on the official bundled Chrome plugin being installed and available.
-- The skill may require a path update if the bundled plugin location changes in a future release.
-- This repository provides a persistence and workaround layer. It is not the upstream product fix.
+A missing `browser-service.mjs` is a Desktop runtime problem, not evidence that the website login failed. Follow the installed plugin's supported recovery instructions. If recovery was already attempted, report the failed stage without repeatedly recommending the same steps.
+
+## Boundaries
+
+- No legacy `setupAtlasRuntime`, global-agent bootstrap, or ambient-network workaround.
+- No manual changes to bundled runtime files, extension files, or native hosts.
+- No credential inspection or export.
+- No substitute browser, anonymous requests, or raw CDP workaround for failed read-only access.
+- Releasing temporary control follows the current plugin documentation and leaves the user's original tabs open.
+
+See [chrome-local/SKILL.md](chrome-local/SKILL.md) for the authoritative workflow.
